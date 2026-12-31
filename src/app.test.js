@@ -116,3 +116,10 @@ test('register tem rate limit por IP (429 após o limite)', async () => {
     }
     assert.equal(lastStatus, 429)
 })
+
+test('GET /health/db responde 200 com banco ou 503 sem banco', async () => {
+    const res = await fetch(`${baseUrl}/health/db`)
+    assert.ok([200, 503].includes(res.status))
+    const body = await res.json()
+    assert.equal(body.database, res.status === 200 ? 'OK' : 'UNAVAILABLE')
+})

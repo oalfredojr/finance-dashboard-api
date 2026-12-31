@@ -57,12 +57,36 @@ export const createApp = () => {
     // Body parsing
     app.use(express.json({ limit: '10mb' }))
 
-    // Health check
+    // Health check leve (liveness): não toca no banco, é o que o
+    // Render/Railway deve usar para saber se o processo está de pé.
     app.get('/health', (req, res) => {
         res.status(200).json({
             status: 'OK',
             timestamp: new Date().toISOString(),
         })
+    })
+
+    // Readiness: confirma que o banco responde. Import preguiçoso para
+    // o app (e os testes) não criarem o pool sem precisar.
+    app.get('/health/db', async (req, res) => {
+        try {
+            const { PostgresHelper } = await import(
+                './db/postgres/helper.js'
+            )
+            await PostgresHelper.query('SELECT 1')
+            return res.status(200).json({
+                status: 'OK',
+                database: 'OK',
+                timestamp: new Date().toISOString(),
+            })
+        } catch (error) {
+            console.error('Database health check failed:', error.message)
+            return res.status(503).json({
+                status: 'ERROR',
+                database: 'UNAVAILABLE',
+                timestamp: new Date().toISOString(),
+            })
+        }
     })
 
     // mount routers
