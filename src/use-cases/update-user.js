@@ -1,49 +1,32 @@
-import bcrypt from 'bcrypt'
 import { PostgresUpdateUserRepository } from '../repositories/postgres/update-user.js'
 import { PostgresGetUserByIdRepository } from '../repositories/postgres/get-user-by-id.js'
-import { PostgresGetUserByEmailRepository } from '../repositories/postgres/get-user-by-email.js'
-import { EmailALreadyExistsError } from '../errors/user.js'
+import { ensureEmailIsAvailable } from './ensure-email-is-available.js'
+import { hashPassword } from '../helpers/password.js'
+import { normalizeEmail } from '../helpers/validation.js'
 
-export class UpdateUserCase {
+export class UpdateUserUseCase {
     async execute(userId, updateUserParams) {
-        // Check if user exists
-        const postgresGetUserByIdRepository =
-            new PostgresGetUserByIdRepository()
-        const user = await postgresGetUserByIdRepository.execute(userId)
+        const getUserByIdRepository = new PostgresGetUserByIdRepository()
+        const user = await getUserByIdRepository.execute(userId)
 
         if (!user) {
             return null
         }
 
-        // If updating email, check if it's already taken by another user
-        if (updateUserParams.email) {
-            const postgresGetUserByEmailRepository =
-                new PostgresGetUserByEmailRepository()
-            const userWithEmail =
-                await postgresGetUserByEmailRepository.execute(
-                    updateUserParams.email,
-                )
-            if (userWithEmail && userWithEmail.id !== userId) {
-                throw new EmailALreadyExistsError(updateUserParams.email)
-            }
+        const paramsToUpdate = { ...updateUserParams }
+
+        if (paramsToUpdate.email) {
+            paramsToUpdate.email = normalizeEmail(paramsToUpdate.email)
+            await ensureEmailIsAvailable(paramsToUpdate.email, userId)
         }
 
-        // If updating password, hash it
-        let paramsToUpdate = { ...updateUserParams }
-        if (updateUserParams.password) {
-            paramsToUpdate.password = await bcrypt.hash(
-                updateUserParams.password,
-                10,
+        if (paramsToUpdate.password) {
+            paramsToUpdate.password = await hashPassword(
+                paramsToUpdate.password,
             )
         }
 
-        // Update the user
-        const postgresUpdateUserRepository = new PostgresUpdateUserRepository()
-        const updatedUser = await postgresUpdateUserRepository.execute(
-            userId,
-            paramsToUpdate,
-        )
-
-        return updatedUser
+        const updateUserRepository = new PostgresUpdateUserRepository()
+        return updateUserRepository.execute(userId, paramsToUpdate)
     }
 }

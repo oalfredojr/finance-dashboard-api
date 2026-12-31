@@ -1,39 +1,35 @@
 import { v4 as uuidv4 } from 'uuid'
-import bcrypt from 'bcrypt'
-
 import { PostgresCreateUserRepository } from '../repositories/postgres/create-user.js'
-import { PostgresGetUserByEmailRepository } from '../repositories/postgres/get-user-by-email.js'
-import { EmailALreadyExistsError } from '../errors/user.js'
+import { EmailAlreadyExistsError } from '../errors/user.js'
+import { ensureEmailIsAvailable } from './ensure-email-is-available.js'
+import { hashPassword } from '../helpers/password.js'
+import { normalizeEmail } from '../helpers/validation.js'
 
-export class CreateUserCase {
-    async execute(createUserPARAMS) {
-        // TODO: verificar se o e-mail já esta em uso
-        const postgresCreateUserByEmailRepository =
-            new PostgresGetUserByEmailRepository()
-        const userWithProvidedEmail =
-            await postgresCreateUserByEmailRepository.execute(
-                createUserPARAMS.email,
-            )
+export class CreateUserUseCase {
+    async execute(createUserParams) {
+        const email = normalizeEmail(createUserParams.email)
 
-        if (userWithProvidedEmail) {
-            throw new EmailALreadyExistsError(createUserPARAMS.email)
-        }
-        // gerar ID do usuário
-        const userId = uuidv4()
-        // criptografar a senha
-        const hashedPassword = await bcrypt.hash(createUserPARAMS.password, 10)
-        // inserir o usuário no banco de dados
+        await ensureEmailIsAvailable(email)
+
         const user = {
-            ...createUserPARAMS,
-            id: userId,
-            password: hashedPassword,
+            first_name: createUserParams.first_name,
+            last_name: createUserParams.last_name,
+            email,
+            id: uuidv4(),
+            password: await hashPassword(createUserParams.password),
         }
 
-        // chamar o repositório
-        const postgresCreateUserRepository = new PostgresCreateUserRepository()
+        const createUserRepository = new PostgresCreateUserRepository()
 
-        const createdUser = await postgresCreateUserRepository.execute(user)
-
-        return createdUser
+        try {
+            return await createUserRepository.execute(user)
+        } catch (error) {
+            // Corrida entre a checagem acima e o INSERT: o UNIQUE do
+            // banco é a garantia final contra e-mail duplicado.
+            if (error.code === '23505') {
+                throw new EmailAlreadyExistsError(email)
+            }
+            throw error
+        }
     }
 }

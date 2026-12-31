@@ -1,29 +1,27 @@
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import { PostgresGetUserByEmailRepository } from '../repositories/postgres/get-user-by-email.js'
+import { findMissingField, normalizeEmail } from '../helpers/validation.js'
 
 export class LoginUseCase {
     async execute(loginParams) {
-        // Validate required fields
-        const requiredFields = ['email', 'password']
-        for (const field of requiredFields) {
-            if (!loginParams[field] || loginParams[field].trim().length === 0) {
-                throw new Error(`Missing required field: ${field}`)
-            }
+        const missingField = findMissingField(loginParams, [
+            'email',
+            'password',
+        ])
+        if (missingField) {
+            throw new Error(`Missing required field: ${missingField}`)
         }
 
-        // Find user by email
-        const postgresGetUserByEmailRepository =
-            new PostgresGetUserByEmailRepository()
-        const user = await postgresGetUserByEmailRepository.execute(
-            loginParams.email,
+        const getUserByEmailRepository = new PostgresGetUserByEmailRepository()
+        const user = await getUserByEmailRepository.execute(
+            normalizeEmail(loginParams.email),
         )
 
         if (!user) {
             throw new Error('Invalid credentials')
         }
 
-        // Verify password
         const passwordMatch = await bcrypt.compare(
             loginParams.password,
             user.password,
@@ -32,7 +30,6 @@ export class LoginUseCase {
             throw new Error('Invalid credentials')
         }
 
-        // Generate JWT token
         const token = jwt.sign(
             {
                 id: user.id,

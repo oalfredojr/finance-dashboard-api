@@ -14,7 +14,7 @@ export class PostgresCreateUserRepository {
         )
 
         const createdUser = await PostgresHelper.query(
-            'SELECT * FROM users WHERE id = $1;',
+            'SELECT id, first_name, last_name, email FROM users WHERE id = $1;',
             [createUserParams.id],
         )
         return createdUser[0]
