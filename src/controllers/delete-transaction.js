@@ -5,21 +5,22 @@ import {
     ok,
     serverError,
 } from '../helpers/http-helper.js'
-import validator from 'validator'
+import { isValidUuid } from '../helpers/validation.js'
 
 export class DeleteTransactionController {
     async execute(httpRequest) {
         try {
             const { transactionId } = httpRequest.params
 
-            // Validate transactionId
-            if (!validator.isUUID(transactionId)) {
+            if (!isValidUuid(transactionId)) {
                 return badRequest({ message: 'Invalid transactionId format' })
             }
 
             const deleteTransactionUseCase = new DeleteTransactionUseCase()
-            const deletedTransaction =
-                await deleteTransactionUseCase.execute(transactionId)
+            const deletedTransaction = await deleteTransactionUseCase.execute(
+                transactionId,
+                httpRequest.user.id,
+            )
 
             if (!deletedTransaction) {
                 return notFound({ message: 'Transaction not found' })

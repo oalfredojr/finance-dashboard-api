@@ -1,10 +1,17 @@
 import { PostgresHelper } from '../../db/postgres/helper.js'
+import { monthYearCondition } from './query-helpers.js'
 
 export class PostgresGetTransactionsRepository {
     async execute(userId, filters = {}) {
-        let query = 'SELECT * FROM transactions WHERE user_id = $1'
+        let query = 'SELECT id, user_id, name, date, amount::float AS amount, type FROM transactions WHERE user_id = $1'
         const params = [userId]
         let paramIndex = 2
+
+        if (filters.id) {
+            query += ` AND id = $${paramIndex}`
+            params.push(filters.id)
+            paramIndex++
+        }
 
         if (filters.type) {
             query += ` AND type = $${paramIndex}`
@@ -13,7 +20,7 @@ export class PostgresGetTransactionsRepository {
         }
 
         if (filters.month && filters.year) {
-            query += ` AND EXTRACT(MONTH FROM date) = $${paramIndex} AND EXTRACT(YEAR FROM date) = $${paramIndex + 1}`
+            query += ` ${monthYearCondition(paramIndex)}`
             params.push(filters.month, filters.year)
             paramIndex += 2
         }

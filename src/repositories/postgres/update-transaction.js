@@ -1,29 +1,26 @@
 import { PostgresHelper } from '../../db/postgres/helper.js'
+import { buildUpdateClause } from './query-helpers.js'
+
+// Só estes campos podem ser atualizados (nunca id/user_id, por exemplo).
+const ALLOWED_FIELDS = ['name', 'date', 'amount', 'type']
 
 export class PostgresUpdateTransactionRepository {
-    async execute(transactionId, updateTransactionParams) {
-        const updateFields = []
-        const updateValues = []
-
-        Object.keys(updateTransactionParams).forEach((key) => {
-            updateFields.push(`${key} = $${updateFields.length + 1}`)
-            updateValues.push(updateTransactionParams[key])
-        })
-
-        updateValues.push(transactionId)
-
-        const updateQuery = `
-               UPDATE transactions
-               SET ${updateFields.join(', ')}
-               WHERE id = $${updateValues.length}
-               RETURNING *
-            `
-
-        const updateTransaction = await PostgresHelper.query(
-            updateQuery,
-            updateValues,
+    async execute(transactionId, userId, updateTransactionParams) {
+        const { setClause, values } = buildUpdateClause(
+            ALLOWED_FIELDS,
+            updateTransactionParams,
         )
 
-        return updateTransaction[0]
+        values.push(transactionId, userId)
+
+        const updatedTransaction = await PostgresHelper.query(
+            `UPDATE transactions
+             SET ${setClause}
+             WHERE id = $${values.length - 1} AND user_id = $${values.length}
+             RETURNING id, user_id, name, date, amount::float AS amount, type`,
+            values,
+        )
+
+        return updatedTransaction[0]
     }
 }

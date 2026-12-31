@@ -1,29 +1,24 @@
 import express from 'express'
+import { ensureSelfMiddleware } from '../middlewares/auth.js'
 import { CreateUserController } from '../controllers/create-user.js'
 import { GetUserByIdController } from '../controllers/get-user-by-id.js'
 import { UpdateUserController } from '../controllers/update-user.js'
+import { controllerHandler } from '../helpers/http-helper.js'
 
 const router = express.Router()
 
-router.post('/', async (req, res) => {
-    const controller = new CreateUserController()
-    const { statusCode, body } = await controller.execute(req)
+router.post('/', controllerHandler(CreateUserController))
 
-    res.status(statusCode).json(body)
-})
+router.get(
+    '/:userId',
+    ensureSelfMiddleware,
+    controllerHandler(GetUserByIdController),
+)
 
-router.get('/:userId', async (req, res) => {
-    const controller = new GetUserByIdController()
-    const { statusCode, body } = await controller.execute(req)
-
-    res.status(statusCode).send(body)
-})
-
-router.patch('/:userId', async (req, res) => {
-    const controller = new UpdateUserController()
-    const { statusCode, body } = await controller.execute(req)
-
-    res.status(statusCode).json(body)
-})
+router.patch(
+    '/:userId',
+    ensureSelfMiddleware,
+    controllerHandler(UpdateUserController),
+)
 
 export default router

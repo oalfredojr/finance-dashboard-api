@@ -31,3 +31,20 @@ export const authMiddleware = (req, res, next) => {
         return res.status(500).json({ message: 'Authentication error' })
     }
 }
+
+// Garante que o :userId da URL (e o user_id do corpo, se enviado) é o
+// próprio dono do token. Sem isso, qualquer usuário logado acessava os
+// dados de outro só trocando o id na URL.
+export const ensureSelfMiddleware = (req, res, next) => {
+    const requestedIds = [req.params?.userId, req.body?.user_id].filter(
+        Boolean,
+    )
+
+    if (requestedIds.some((id) => id !== req.user?.id)) {
+        return res
+            .status(403)
+            .json({ message: 'Forbidden: resource belongs to another user' })
+    }
+
+    return next()
+}

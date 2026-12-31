@@ -1,24 +1,12 @@
 import { PostgresDeleteTransactionRepository } from '../repositories/postgres/delete-transaction.js'
-import { PostgresGetTransactionsRepository } from '../repositories/postgres/get-transactions.js'
+import { ensureTransactionExists } from './ensure-transaction-exists.js'
 
 export class DeleteTransactionUseCase {
-    async execute(transactionId) {
-        // Check if transaction exists
-        const postgresGetTransactionsRepository =
-            new PostgresGetTransactionsRepository()
-        const existingTransaction =
-            await postgresGetTransactionsRepository.execute(null, {
-                id: transactionId,
-            })
-        if (!existingTransaction || existingTransaction.length === 0) {
-            throw new Error('Transaction not found')
-        }
+    async execute(transactionId, userId) {
+        await ensureTransactionExists(transactionId, userId)
 
-        const postgresDeleteTransactionRepository =
+        const deleteTransactionRepository =
             new PostgresDeleteTransactionRepository()
-        const deletedTransaction =
-            await postgresDeleteTransactionRepository.execute(transactionId)
-
-        return deletedTransaction
+        return deleteTransactionRepository.execute(transactionId, userId)
     }
 }

@@ -15,7 +15,7 @@ export class PostgresCreateTransactionRepository {
         )
 
         const createdTransaction = await PostgresHelper.query(
-            'SELECT * FROM transactions WHERE id = $1;',
+            'SELECT id, user_id, name, date, amount::float AS amount, type FROM transactions WHERE id = $1;',
             [createTransactionParams.id],
         )
         return createdTransaction[0]
