@@ -14,7 +14,7 @@ const pool = process.env.DATABASE_URL
           ssl:
               process.env.POSTGRES_SSL === 'false'
                   ? false
-                  : { rejectUnauthorized: false },
+                  : { rejectUnauthorized: true },
       })
     : new Pool({
           user: process.env.POSTGRES_USER,

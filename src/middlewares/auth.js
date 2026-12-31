@@ -24,7 +24,7 @@ export const authMiddleware = (req, res, next) => {
         if (error.name === 'TokenExpiredError') {
             return res.status(401).json({ message: 'Token expired' })
         }
-        if (error.name === 'JsonWebTokenError') {
+        if (error.name === 'JsonWebTokenError' || error.name === 'NotBeforeError') {
             return res.status(401).json({ message: 'Invalid token' })
         }
         console.error('Auth middleware error:', error)
