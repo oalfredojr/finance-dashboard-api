@@ -1,0 +1,102 @@
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import jwt from 'jsonwebtoken'
+
+process.env.JWT_SECRET = 'test-secret'
+process.env.CORS_ORIGINS = 'http://localhost:3000,https://app.example.com'
+
+const { createApp } = await import('./app.js')
+
+let server
+let baseUrl
+
+before(async () => {
+    server = createApp().listen(0)
+    await new Promise((resolve) => server.once('listening', resolve))
+    baseUrl = `http://127.0.0.1:${server.address().port}`
+})
+
+after(() => server.close())
+
+const tokenFor = (id) => jwt.sign({ id }, process.env.JWT_SECRET)
+
+test('GET /health responde OK', async () => {
+    const res = await fetch(`${baseUrl}/health`)
+    assert.equal(res.status, 200)
+    const body = await res.json()
+    assert.equal(body.status, 'OK')
+})
+
+test('rota inexistente responde 404', async () => {
+    const res = await fetch(`${baseUrl}/nao-existe`)
+    assert.equal(res.status, 404)
+})
+
+test('CORS permite origem configurada', async () => {
+    const res = await fetch(`${baseUrl}/health`, {
+        headers: { Origin: 'https://app.example.com' },
+    })
+    assert.equal(
+        res.headers.get('access-control-allow-origin'),
+        'https://app.example.com',
+    )
+})
+
+test('CORS bloqueia origem não configurada', async () => {
+    const res = await fetch(`${baseUrl}/health`, {
+        headers: { Origin: 'https://site-malicioso.example' },
+    })
+    assert.equal(res.status, 403)
+})
+
+test('rota protegida sem token responde 401', async () => {
+    const res = await fetch(
+        `${baseUrl}/api/users/11111111-1111-4111-8111-111111111111`,
+    )
+    assert.equal(res.status, 401)
+})
+
+test('token inválido responde 401', async () => {
+    const res = await fetch(
+        `${baseUrl}/api/users/11111111-1111-4111-8111-111111111111`,
+        { headers: { Authorization: 'Bearer token-invalido' } },
+    )
+    assert.equal(res.status, 401)
+})
+
+test('usuário logado não acessa dados de outro userId (403)', async () => {
+    const mine = '11111111-1111-4111-8111-111111111111'
+    const other = '22222222-2222-4222-8222-222222222222'
+
+    for (const path of [
+        `/api/users/${other}`,
+        `/api/transactions/user/${other}`,
+        `/api/transactions/dashboard/${other}`,
+    ]) {
+        const res = await fetch(`${baseUrl}${path}`, {
+            headers: { Authorization: `Bearer ${tokenFor(mine)}` },
+        })
+        assert.equal(res.status, 403, path)
+    }
+})
+
+test('criar transação para outro user_id responde 403', async () => {
+    const mine = '11111111-1111-4111-8111-111111111111'
+    const other = '22222222-2222-4222-8222-222222222222'
+
+    const res = await fetch(`${baseUrl}/api/transactions`, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${tokenFor(mine)}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            user_id: other,
+            name: 'Teste',
+            date: '2026-01-01',
+            amount: 10,
+            type: 'EXPENSE',
+        }),
+    })
+    assert.equal(res.status, 403)
+})
