@@ -35,7 +35,7 @@ export class GetTransactionsController {
 
             if (limit) {
                 const limitNum = parseInt(limit, 10)
-                if (limitNum < 1 || limitNum > 100) {
+                if (!Number.isInteger(limitNum) || limitNum < 1 || limitNum > 100) {
                     return badRequest({
                         message: 'Limit must be between 1 and 100',
                     })

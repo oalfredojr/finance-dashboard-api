@@ -2,10 +2,13 @@ import { CreateTransactionUseCase } from '../use-cases/create-transaction.js'
 import { badRequest, created, serverError } from '../helpers/http-helper.js'
 import {
     findMissingField,
-    isPositiveAmount,
+    isValidAmount,
     isValidDate,
+    isValidName,
     isValidTransactionType,
     isValidUuid,
+    MAX_AMOUNT,
+    MAX_TRANSACTION_NAME_LENGTH,
 } from '../helpers/validation.js'
 
 export class CreateTransactionController {
@@ -30,15 +33,21 @@ export class CreateTransactionController {
                 return badRequest({ message: 'Invalid user_id format' })
             }
 
+            if (!isValidName(params.name, MAX_TRANSACTION_NAME_LENGTH)) {
+                return badRequest({
+                    message: `Name must be between 1 and ${MAX_TRANSACTION_NAME_LENGTH} characters long`,
+                })
+            }
+
             if (!isValidDate(params.date)) {
                 return badRequest({
                     message: 'Invalid date format (use ISO 8601)',
                 })
             }
 
-            if (!isPositiveAmount(params.amount)) {
+            if (!isValidAmount(params.amount)) {
                 return badRequest({
-                    message: 'Amount must be a positive number',
+                    message: `Amount must be a positive number up to ${MAX_AMOUNT} with at most 2 decimal places`,
                 })
             }
 

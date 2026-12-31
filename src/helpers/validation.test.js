@@ -4,7 +4,14 @@ import {
     findMissingField,
     hasNoFields,
     isPositiveAmount,
+    findUnknownFields,
+    isValidAmount,
+    isValidDate,
+    isValidEmail,
+    isValidName,
     isValidPassword,
+    isValidUuid,
+    MAX_AMOUNT,
     isValidTransactionType,
     normalizeEmail,
     parseMonthYearFilter,
@@ -96,4 +103,56 @@ test('isValidPassword exige de 8 a 72 caracteres', () => {
     assert.equal(isValidPassword('a'.repeat(73)), false)
     assert.equal(isValidPassword(12345678), false)
     assert.equal(isValidPassword(undefined), false)
+})
+
+test('isValidAmount respeita teto do NUMERIC(10,2) e 2 casas decimais', () => {
+    assert.equal(isValidAmount(0.01), true)
+    assert.equal(isValidAmount(MAX_AMOUNT), true)
+    assert.equal(isValidAmount(MAX_AMOUNT + 0.01), false)
+    assert.equal(isValidAmount(10.999), false)
+    assert.equal(isValidAmount(Number.NaN), false)
+    assert.equal(isValidAmount(Number.POSITIVE_INFINITY), false)
+    assert.equal(isValidAmount(-5), false)
+    assert.equal(isValidAmount('10.00'), false)
+})
+
+test('isValidDate rejeita data impossível e ano absurdo', () => {
+    assert.equal(isValidDate('2026-01-15'), true)
+    assert.equal(isValidDate('2026-02-30'), false)
+    assert.equal(isValidDate('2026-13-01'), false)
+    assert.equal(isValidDate('9999-01-01'), false)
+    assert.equal(isValidDate('15/01/2026'), false)
+    assert.equal(isValidDate(20260115), false)
+    assert.equal(isValidDate(undefined), false)
+})
+
+test('isValidName aplica trim e limite de tamanho', () => {
+    assert.equal(isValidName('  Alfredo  '), true)
+    assert.equal(isValidName('   '), false)
+    assert.equal(isValidName('a'.repeat(50)), true)
+    assert.equal(isValidName('a'.repeat(51)), false)
+    assert.equal(isValidName('a'.repeat(100), 100), true)
+    assert.equal(isValidName(42), false)
+})
+
+test('validadores não lançam com tipos inesperados', () => {
+    assert.equal(isValidEmail(123), false)
+    assert.equal(isValidEmail(null), false)
+    assert.equal(isValidEmail('a'.repeat(95) + '@example.com'), false)
+    assert.equal(isValidUuid(123), false)
+    assert.equal(isValidUuid(undefined), false)
+})
+
+test('findUnknownFields aponta campos fora da lista permitida', () => {
+    assert.deepEqual(
+        findUnknownFields({ name: 'x', id: '1', user_id: '2' }, ['name']),
+        ['id', 'user_id'],
+    )
+    assert.deepEqual(findUnknownFields({ name: 'x' }, ['name']), [])
+    assert.deepEqual(findUnknownFields(undefined, ['name']), [])
+})
+
+test('parseMonthYearFilter rejeita valores não numéricos', () => {
+    assert.equal(parseMonthYearFilter({ month: 'abc', year: '2026' }), null)
+    assert.equal(parseMonthYearFilter({ month: '5', year: 'abc' }), null)
 })

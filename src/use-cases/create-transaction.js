@@ -2,7 +2,9 @@ import { v4 as uuidv4 } from 'uuid'
 import { PostgresCreateTransactionRepository } from '../repositories/postgres/create-transaction.js'
 import {
     findMissingField,
+    isValidAmount,
     isValidTransactionType,
+    trimName,
 } from '../helpers/validation.js'
 
 export class CreateTransactionUseCase {
@@ -22,13 +24,18 @@ export class CreateTransactionUseCase {
             throw new Error('Invalid transaction type')
         }
 
-        if (createTransactionParams.amount <= 0) {
-            throw new Error('Amount must be greater than 0')
+        if (!isValidAmount(createTransactionParams.amount)) {
+            throw new Error('Invalid amount: must be greater than 0')
         }
 
+        // Só os campos conhecidos vão para o banco (nada de mass assignment).
         const transaction = {
-            ...createTransactionParams,
             id: uuidv4(),
+            user_id: createTransactionParams.user_id,
+            name: trimName(createTransactionParams.name),
+            date: createTransactionParams.date,
+            amount: createTransactionParams.amount,
+            type: createTransactionParams.type,
         }
 
         const createTransactionRepository =

@@ -3,7 +3,7 @@ import { PostgresCreateUserRepository } from '../repositories/postgres/create-us
 import { EmailAlreadyExistsError } from '../errors/user.js'
 import { ensureEmailIsAvailable } from './ensure-email-is-available.js'
 import { hashPassword } from '../helpers/password.js'
-import { normalizeEmail } from '../helpers/validation.js'
+import { normalizeEmail, trimName } from '../helpers/validation.js'
 
 export class CreateUserUseCase {
     async execute(createUserParams) {
@@ -12,8 +12,8 @@ export class CreateUserUseCase {
         await ensureEmailIsAvailable(email)
 
         const user = {
-            first_name: createUserParams.first_name,
-            last_name: createUserParams.last_name,
+            first_name: trimName(createUserParams.first_name),
+            last_name: trimName(createUserParams.last_name),
             email,
             id: uuidv4(),
             password: await hashPassword(createUserParams.password),
