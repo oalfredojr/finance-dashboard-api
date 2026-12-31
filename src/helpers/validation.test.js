@@ -4,6 +4,7 @@ import {
     findMissingField,
     hasNoFields,
     isPositiveAmount,
+    isValidPassword,
     isValidTransactionType,
     normalizeEmail,
     parseMonthYearFilter,
@@ -86,4 +87,13 @@ test('controllerHandler responde com statusCode e body do controller', async () 
     await controllerHandler(FakeController)({ body: { ok: true } }, res)
     assert.equal(status, 201)
     assert.deepEqual(payload, { received: { ok: true } })
+})
+
+test('isValidPassword exige de 8 a 72 caracteres', () => {
+    assert.equal(isValidPassword('1234567'), false)
+    assert.equal(isValidPassword('12345678'), true)
+    assert.equal(isValidPassword('a'.repeat(72)), true)
+    assert.equal(isValidPassword('a'.repeat(73)), false)
+    assert.equal(isValidPassword(12345678), false)
+    assert.equal(isValidPassword(undefined), false)
 })

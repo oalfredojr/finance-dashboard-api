@@ -10,7 +10,15 @@ export const isValidEmail = (email) => validator.isEmail(email)
 
 export const isValidDate = (date) => validator.isISO8601(date)
 
-export const isValidPassword = (password) => password.length >= 6
+export const MIN_PASSWORD_LENGTH = 8
+// O bcrypt só considera os primeiros 72 bytes; acima disso a senha seria
+// truncada em silêncio, então rejeitamos na definição da senha.
+export const MAX_PASSWORD_LENGTH = 72
+
+export const isValidPassword = (password) =>
+    typeof password === 'string' &&
+    password.length >= MIN_PASSWORD_LENGTH &&
+    password.length <= MAX_PASSWORD_LENGTH
 
 export const isPositiveAmount = (amount) =>
     typeof amount === 'number' && amount > 0

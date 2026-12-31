@@ -4,6 +4,8 @@ import {
     findMissingField,
     isValidEmail,
     isValidPassword,
+    MAX_PASSWORD_LENGTH,
+    MIN_PASSWORD_LENGTH,
 } from '../helpers/validation.js'
 import { EmailAlreadyExistsError } from '../errors/user.js'
 
@@ -26,7 +28,7 @@ export class CreateUserController {
 
             if (!isValidPassword(params.password)) {
                 return badRequest({
-                    message: 'Password must be at least 6 characters long.',
+                    message: `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters long.`,
                 })
             }
 

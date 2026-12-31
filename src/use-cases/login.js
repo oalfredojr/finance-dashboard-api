@@ -1,7 +1,7 @@
-import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import { PostgresGetUserByEmailRepository } from '../repositories/postgres/get-user-by-email.js'
 import { findMissingField, normalizeEmail } from '../helpers/validation.js'
+import { verifyPassword } from '../helpers/password.js'
 
 export class LoginUseCase {
     async execute(loginParams) {
@@ -18,15 +18,13 @@ export class LoginUseCase {
             normalizeEmail(loginParams.email),
         )
 
-        if (!user) {
-            throw new Error('Invalid credentials')
-        }
-
-        const passwordMatch = await bcrypt.compare(
+        // Compara sempre (contra um hash dummy se o e-mail não existir)
+        // para o tempo de resposta não revelar se a conta existe.
+        const passwordMatch = await verifyPassword(
             loginParams.password,
-            user.password,
+            user?.password,
         )
-        if (!passwordMatch) {
+        if (!user || !passwordMatch) {
             throw new Error('Invalid credentials')
         }
 
