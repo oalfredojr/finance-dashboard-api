@@ -54,8 +54,9 @@ export const createApp = () => {
         }),
     )
 
-    // Body parsing
-    app.use(express.json({ limit: '10mb' }))
+    // Body parsing (payloads desta API são pequenos; 100kb basta e
+    // evita abuso de memória com JSON gigante)
+    app.use(express.json({ limit: '100kb' }))
 
     // Health check leve (liveness): não toca no banco, é o que o
     // Render/Railway deve usar para saber se o processo está de pé.
@@ -104,6 +105,15 @@ export const createApp = () => {
     app.use((err, req, res, next) => {
         if (err.message === 'Origin not allowed by CORS') {
             return res.status(403).json({ message: err.message })
+        }
+        // JSON malformado é erro do cliente (400), não do servidor.
+        if (err.type === 'entity.parse.failed' || err instanceof SyntaxError) {
+            return res.status(400).json({ message: 'Invalid JSON body' })
+        }
+        if (err.type === 'entity.too.large') {
+            return res
+                .status(413)
+                .json({ message: 'Request body too large' })
         }
         console.error(err.stack)
         return res.status(500).json({ message: 'Internal server error' })

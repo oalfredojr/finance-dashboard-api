@@ -123,3 +123,23 @@ test('GET /health/db responde 200 com banco ou 503 sem banco', async () => {
     const body = await res.json()
     assert.equal(body.database, res.status === 200 ? 'OK' : 'UNAVAILABLE')
 })
+
+test('JSON malformado responde 400, não 500', async () => {
+    const res = await fetch(`${baseUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{json quebrado',
+    })
+    assert.equal(res.status, 400)
+    const body = await res.json()
+    assert.equal(body.message, 'Invalid JSON body')
+})
+
+test('body acima de 100kb responde 413', async () => {
+    const res = await fetch(`${baseUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'a@b.com', password: 'x'.repeat(200_000) }),
+    })
+    assert.equal(res.status, 413)
+})
