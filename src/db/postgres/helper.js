@@ -5,13 +5,23 @@ dotenv.config()
 
 const { Pool } = pg
 
-const pool = new Pool({
-    user: process.env.POSTGRES_USER,
-    password: process.env.POSTGRES_PASSWORD,
-    port: process.env.POSTGRES_PORT,
-    database: process.env.POSTGRES_DB,
-    host: process.env.POSTGRES_HOST,
-})
+// Em produção (Neon/Render/Railway) use DATABASE_URL; localmente, as
+// variáveis POSTGRES_* separadas continuam funcionando.
+const pool = process.env.DATABASE_URL
+    ? new Pool({
+          connectionString: process.env.DATABASE_URL,
+          ssl:
+              process.env.POSTGRES_SSL === 'false'
+                  ? false
+                  : { rejectUnauthorized: false },
+      })
+    : new Pool({
+          user: process.env.POSTGRES_USER,
+          password: process.env.POSTGRES_PASSWORD,
+          port: process.env.POSTGRES_PORT,
+          database: process.env.POSTGRES_DB,
+          host: process.env.POSTGRES_HOST,
+      })
 
 // unified helper class used throughout the repo
 export class PostgresHelper {

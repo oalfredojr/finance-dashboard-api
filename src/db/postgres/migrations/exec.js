@@ -19,8 +19,10 @@ const execMigrations = async () => {
         console.log('Migration executed successfully')
     } catch (error) {
         console.error(error)
+        process.exitCode = 1
     } finally {
-        await client.release()
+        client.release()
+        await pool.end()
     }
 }
 

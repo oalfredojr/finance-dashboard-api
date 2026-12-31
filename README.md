@@ -192,7 +192,7 @@ Inclua no header das requisições: `Authorization: Bearer <token>`
 
 ## 🧪 Testes
 
-Para executar os testes (quando implementados):
+Testes automatizados (node:test, sem precisar de banco):
 
 ```bash
 npm test
@@ -210,7 +210,11 @@ npm test
 
 ## 🔒 Segurança
 
-- Senhas são hasheadas com bcrypt
+- Senhas são hasheadas com bcrypt e nunca retornadas nas respostas
+- Autenticação JWT; cada usuário só acessa os próprios dados
+  (o `userId` da URL precisa ser o dono do token, senão 403)
+- CORS restrito às origens de `CORS_ORIGINS`
+- E-mail único no cadastro (sem diferenciar maiúsculas)
 - Validação de entrada com validator
 - Estrutura em camadas para separação de responsabilidades
 
@@ -227,84 +231,6 @@ npm test
 
 ---
 
-## 🔧 Instalação
-
-```bash
-git clone https://github.com/oalfredojr/finance-dashboard-api.git
-cd finance-dashboard-api
-npm install
-```
-
----
-
-## 🗃 Configuração do Banco
-
-Gerar o banco e o cliente Prisma:
-
-```bash
-npx prisma migrate dev --name init
-npx prisma generate
-```
-
----
-
-## ▶ Executar o Servidor
-
-```bash
-npm run dev
-```
-
-Servidor padrão em:
-
-```
-http://localhost:3333
-```
-
----
-
-## 📬 Endpoints Disponíveis
-
-### ➤ Criar Usuário
-
-**POST /users**
-
-```json
-{
-    "first_name": "Alfredo",
-    "last_name": "Junior",
-    "email": "teste@example.com",
-    "password": "123456"
-}
-```
-
-### ✔ Possíveis respostas:
-
-- `201 Created` → Usuário criado
-- `400 Bad Request` → Dados faltando ou inválidos
-- `500 Internal Server Error` → Erro inesperado
-
----
-
-## 🧱 Padrão de Respostas (Helpers)
-
-Você criou helpers profissionais para padronizar o retorno:
-
-- `badRequest()` → 400
-- `created()` → 201
-- `serverError()` → 500
-
----
-
-## 💡 Próximos Passos Sugeridos
-
-- [ ] Criar autenticação (JWT)
-- [ ] Criar gerenciamento de transações financeiras
-- [ ] Saldo calculado automaticamente
-- [ ] Criar testes automatizados
-- [ ] Deploy no Railway / Render
-
----
-
 ## 👨‍💻 Autor
 
 **Alfredo Corrêa Lima Junior (@prazerjuba | @oalfredojr)**
@@ -313,4 +239,31 @@ Desenvolvedor Full Stack em evolução 🔥
 
 ---
 
+---
 
+## 🚀 Deploy (Neon + Render/Railway + Vercel)
+
+### 1. Banco de dados — Neon
+
+1. Crie um projeto em https://neon.tech e um banco `financeapp`.
+2. Copie a **connection string** (começa com `postgresql://...`).
+
+### 2. API — Render (ou Railway)
+
+1. Novo **Web Service** a partir deste repositório do GitHub.
+2. Build command: `npm install` · Start command: `npm start`.
+3. Variáveis de ambiente:
+   - `DATABASE_URL` = connection string do Neon
+   - `JWT_SECRET` = segredo forte (ex.: `openssl rand -hex 32`)
+   - `CORS_ORIGINS` = URL do frontend na Vercel
+     (ex.: `https://finance-dashboard-web.vercel.app`)
+   - `PORT` é injetada automaticamente pela plataforma.
+4. Rode as migrações uma vez (shell do serviço ou localmente com o
+   mesmo `DATABASE_URL` no `.env`): `npm run migrations`.
+5. Confira `https://<sua-api>/health` → `{"status":"OK"}`.
+
+### 3. Frontend — Vercel
+
+No repositório `finance-dashboard-web`: importe na Vercel e configure
+`NEXT_PUBLIC_API_URL=https://<sua-api>/api`. Depois volte na API e
+confirme que a origem da Vercel está em `CORS_ORIGINS`.
