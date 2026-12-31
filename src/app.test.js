@@ -100,3 +100,19 @@ test('criar transação para outro user_id responde 403', async () => {
     })
     assert.equal(res.status, 403)
 })
+
+test('register tem rate limit por IP (429 após o limite)', async () => {
+    // Corpo vazio: a validação responde 400 sem tocar no banco, mas o
+    // rate limiter roda antes e conta cada tentativa. Limite padrão: 10/h.
+    let lastStatus
+    for (let i = 0; i < 11; i++) {
+        const res = await fetch(`${baseUrl}/api/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({}),
+        })
+        lastStatus = res.status
+        await res.text()
+    }
+    assert.equal(lastStatus, 429)
+})

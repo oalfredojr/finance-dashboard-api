@@ -19,9 +19,26 @@ export const getAllowedOrigins = () => {
         : ['http://localhost:3000', 'http://127.0.0.1:3000']
 }
 
+// Atrás do proxy do Render/Railway, req.ip só é o IP real do cliente com
+// trust proxy ligado (senão o rate limit contaria todo mundo como o IP do
+// proxy). TRUST_PROXY permite ajustar: 'false', 'true' ou nº de hops.
+// Sem a variável: 1 hop em produção, desligado em desenvolvimento.
+export const getTrustProxy = () => {
+    const configured = process.env.TRUST_PROXY
+    if (configured === undefined || configured === '') {
+        return process.env.NODE_ENV === 'production' ? 1 : false
+    }
+    if (configured === 'true') return true
+    if (configured === 'false') return false
+    const hops = Number(configured)
+    return Number.isInteger(hops) && hops >= 0 ? hops : configured
+}
+
 export const createApp = () => {
     const app = express()
     const allowedOrigins = getAllowedOrigins()
+
+    app.set('trust proxy', getTrustProxy())
 
     // Security middleware
     app.use(helmet())
