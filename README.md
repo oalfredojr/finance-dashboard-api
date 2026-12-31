@@ -2,6 +2,14 @@
 
 Uma API moderna para gerenciamento financeiro, construída por **Alfredo Corrêa Lima Junior (@oalfredojr)** como parte dos estudos Full Stack.
 
+## 🌐 Live Demo
+
+- **API:** https://finance-dashboard-api-02m4.onrender.com — health check: https://finance-dashboard-api-02m4.onrender.com/health
+- **Frontend (live app):** https://finance-dashboard-web-rho.vercel.app
+- **Frontend repository:** https://github.com/oalfredojr/finance-dashboard-web
+
+> Deployed on Render (API) + Vercel (frontend) + Neon (PostgreSQL), all on free tiers. The API sleeps after inactivity, so the first request may take ~1 minute to wake up.
+
 ---
 
 ## 🚀 Tecnologias Utilizadas
