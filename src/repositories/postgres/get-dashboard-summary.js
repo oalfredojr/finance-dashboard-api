@@ -1,13 +1,13 @@
 import { PostgresHelper } from '../../db/postgres/helper.js'
+import { monthYearCondition } from './query-helpers.js'
 
 export class PostgresGetDashboardSummaryRepository {
     async execute(userId, filters = {}) {
-        let dateFilter = ''
         const params = [userId]
-        let paramIndex = 2
+        let dateFilter = ''
 
         if (filters.month && filters.year) {
-            dateFilter = `AND EXTRACT(MONTH FROM date) = $${paramIndex} AND EXTRACT(YEAR FROM date) = $${paramIndex + 1}`
+            dateFilter = monthYearCondition(2)
             params.push(filters.month, filters.year)
         }
 

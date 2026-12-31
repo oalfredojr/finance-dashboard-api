@@ -1,23 +1,20 @@
 import { LoginUseCase } from '../use-cases/login.js'
 import { badRequest, ok, serverError } from '../helpers/http-helper.js'
-import validator from 'validator'
+import { findMissingField, isValidEmail } from '../helpers/validation.js'
 
 export class LoginController {
     async execute(httpRequest) {
         try {
             const params = httpRequest.body
 
-            const requiredFields = ['email', 'password']
-
-            for (const field of requiredFields) {
-                if (!params[field] || params[field].trim().length === 0) {
-                    return badRequest({ message: `Missing param: ${field}` })
-                }
+            const missingField = findMissingField(params, ['email', 'password'])
+            if (missingField) {
+                return badRequest({
+                    message: `Missing param: ${missingField}`,
+                })
             }
 
-            // Validate email format
-            const emailIsValid = validator.isEmail(params.email)
-            if (!emailIsValid) {
+            if (!isValidEmail(params.email)) {
                 return badRequest({ message: 'Invalid email format.' })
             }
 

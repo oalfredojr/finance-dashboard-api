@@ -1,47 +1,45 @@
-import { CreateUserCase } from '../use-cases/create-user.js'
+import { CreateUserUseCase } from '../use-cases/create-user.js'
 import { badRequest, created, serverError } from '../helpers/http-helper.js'
-import validator from 'validator'
-import { EmailALreadyExistsError } from '../errors/user.js'
+import {
+    findMissingField,
+    isValidEmail,
+    isValidPassword,
+} from '../helpers/validation.js'
+import { EmailAlreadyExistsError } from '../errors/user.js'
 
 export class CreateUserController {
     async execute(httpRequest) {
         try {
             const params = httpRequest.body
 
-            const requiredFields = [
+            const missingField = findMissingField(params, [
                 'first_name',
                 'last_name',
                 'email',
                 'password',
-            ]
-
-            for (const field of requiredFields) {
-                if (!params[field] || params[field].trim().length === 0) {
-                    return badRequest({ message: `Missing param: ${field}` })
-                }
+            ])
+            if (missingField) {
+                return badRequest({
+                    message: `Missing param: ${missingField}`,
+                })
             }
 
-            const passwordIsValid = params.password.length >= 6
-
-            if (!passwordIsValid) {
+            if (!isValidPassword(params.password)) {
                 return badRequest({
                     message: 'Password must be at least 6 characters long.',
                 })
             }
 
-            const emailIsValid = validator.isEmail(params.email)
-
-            if (!emailIsValid) {
+            if (!isValidEmail(params.email)) {
                 return badRequest({ message: 'Invalid email format.' })
             }
 
-            const createUserCase = new CreateUserCase()
-
-            const createdUser = await createUserCase.execute(params)
+            const createUserUseCase = new CreateUserUseCase()
+            const createdUser = await createUserUseCase.execute(params)
 
             return created(createdUser)
         } catch (error) {
-            if (error instanceof EmailALreadyExistsError) {
+            if (error instanceof EmailAlreadyExistsError) {
                 return badRequest({ message: error.message })
             }
             console.error(error)

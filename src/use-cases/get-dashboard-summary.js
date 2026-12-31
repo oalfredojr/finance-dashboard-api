@@ -2,13 +2,9 @@ import { PostgresGetDashboardSummaryRepository } from '../repositories/postgres/
 
 export class GetDashboardSummaryUseCase {
     async execute(userId, filters = {}) {
-        const postgresGetDashboardSummaryRepository =
-            new PostgresGetDashboardSummaryRepository()
-        const summary = await postgresGetDashboardSummaryRepository.execute(
+        return new PostgresGetDashboardSummaryRepository().execute(
             userId,
             filters,
         )
-
-        return summary
     }
 }

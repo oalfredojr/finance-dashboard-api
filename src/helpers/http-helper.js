@@ -13,12 +13,19 @@ export const ok = (body) => ({
     body,
 })
 
+export const notFound = (body) => ({
+    statusCode: 404,
+    body,
+})
+
 export const serverError = () => ({
     statusCode: 500,
     body: { message: 'Internal server error' },
 })
 
-export const notFound = (body) => ({
-    statusCode: 404,
-    body,
-})
+// Adaptador rota -> controller: instancia o controller, executa com a
+// requisição e responde com o statusCode/body retornados.
+export const controllerHandler = (Controller) => async (req, res) => {
+    const { statusCode, body } = await new Controller().execute(req)
+    res.status(statusCode).json(body)
+}

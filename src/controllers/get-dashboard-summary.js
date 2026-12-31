@@ -1,6 +1,6 @@
 import { GetDashboardSummaryUseCase } from '../use-cases/get-dashboard-summary.js'
 import { badRequest, ok, serverError } from '../helpers/http-helper.js'
-import validator from 'validator'
+import { isValidUuid, parseMonthYearFilter } from '../helpers/validation.js'
 
 export class GetDashboardSummaryController {
     async execute(httpRequest) {
@@ -8,27 +8,13 @@ export class GetDashboardSummaryController {
             const { userId } = httpRequest.params
             const { month, year } = httpRequest.query
 
-            // Validate userId
-            if (!validator.isUUID(userId)) {
+            if (!isValidUuid(userId)) {
                 return badRequest({ message: 'Invalid userId format' })
             }
 
-            // Validate filters
-            const filters = {}
-
-            if (month && year) {
-                const monthNum = parseInt(month)
-                const yearNum = parseInt(year)
-                if (
-                    monthNum < 1 ||
-                    monthNum > 12 ||
-                    yearNum < 2000 ||
-                    yearNum > 2100
-                ) {
-                    return badRequest({ message: 'Invalid month/year filter' })
-                }
-                filters.month = monthNum
-                filters.year = yearNum
+            const filters = parseMonthYearFilter({ month, year })
+            if (filters === null) {
+                return badRequest({ message: 'Invalid month/year filter' })
             }
 
             const getDashboardSummaryUseCase = new GetDashboardSummaryUseCase()

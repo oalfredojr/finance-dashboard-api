@@ -1,6 +1,10 @@
 import { GetTransactionsUseCase } from '../use-cases/get-transactions.js'
 import { badRequest, ok, serverError } from '../helpers/http-helper.js'
-import validator from 'validator'
+import {
+    isValidTransactionType,
+    isValidUuid,
+    parseMonthYearFilter,
+} from '../helpers/validation.js'
 
 export class GetTransactionsController {
     async execute(httpRequest) {
@@ -8,17 +12,14 @@ export class GetTransactionsController {
             const { userId } = httpRequest.params
             const { type, month, year, limit } = httpRequest.query
 
-            // Validate userId
-            if (!validator.isUUID(userId)) {
+            if (!isValidUuid(userId)) {
                 return badRequest({ message: 'Invalid userId format' })
             }
 
-            // Validate filters
             const filters = {}
 
             if (type) {
-                const validTypes = ['EARNING', 'EXPENSE', 'INVESTMENT']
-                if (!validTypes.includes(type)) {
+                if (!isValidTransactionType(type)) {
                     return badRequest({
                         message: 'Invalid transaction type filter',
                     })
@@ -26,23 +27,14 @@ export class GetTransactionsController {
                 filters.type = type
             }
 
-            if (month && year) {
-                const monthNum = parseInt(month)
-                const yearNum = parseInt(year)
-                if (
-                    monthNum < 1 ||
-                    monthNum > 12 ||
-                    yearNum < 2000 ||
-                    yearNum > 2100
-                ) {
-                    return badRequest({ message: 'Invalid month/year filter' })
-                }
-                filters.month = monthNum
-                filters.year = yearNum
+            const monthYearFilter = parseMonthYearFilter({ month, year })
+            if (monthYearFilter === null) {
+                return badRequest({ message: 'Invalid month/year filter' })
             }
+            Object.assign(filters, monthYearFilter)
 
             if (limit) {
-                const limitNum = parseInt(limit)
+                const limitNum = parseInt(limit, 10)
                 if (limitNum < 1 || limitNum > 100) {
                     return badRequest({
                         message: 'Limit must be between 1 and 100',

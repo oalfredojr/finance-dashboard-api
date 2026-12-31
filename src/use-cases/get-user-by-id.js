@@ -2,11 +2,6 @@ import { PostgresGetUserByIdRepository } from '../repositories/postgres/get-user
 
 export class GetUserByIdUseCase {
     async execute(userId) {
-        const postgresGetUserByIdRepository =
-            new PostgresGetUserByIdRepository()
-
-        const user = await postgresGetUserByIdRepository.execute(userId)
-
-        return user
+        return new PostgresGetUserByIdRepository().execute(userId)
     }
 }
